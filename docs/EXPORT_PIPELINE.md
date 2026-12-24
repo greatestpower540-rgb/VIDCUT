@@ -25,3 +25,16 @@ The plan compiler is platform-independent and does not encode or modify media. A
 ## Validation
 
 Run `npm test` to execute timeline and export-plan unit tests, and `npm run typecheck` for TypeScript validation.
+
+
+## Renderer adapter contract
+
+`src/engine/renderer.ts` now defines the native adapter boundary:
+
+- `NativeVideoRenderer.render(plan, options, onProgress)` performs platform encoding.
+- `NativeVideoRenderer.cancel()` requests cancellation.
+- `runExportJob` reports unavailable/failed/cancelled states and validates the returned file metadata before reporting completion.
+
+The current Expo app does not yet register a native renderer. Until an Android Media3 Transformer and iOS AVFoundation adapter are implemented and installed in a custom native build, export correctly returns an unavailable result instead of creating a fake MP4 or claiming success.
+
+The next native milestone is Android Media3 Transformer integration, followed by the iOS AVFoundation implementation and physical-device validation.
