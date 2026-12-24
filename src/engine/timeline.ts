@@ -63,10 +63,12 @@ export function validateProject(project: EditProject): string[] {
     for (const clip of track.clips) {
       if (ids.has(clip.id)) errors.push("Clip and track IDs must be unique.");
       ids.add(clip.id);
+      if (![clip.sourceInMs, clip.sourceOutMs, clip.timelineStartMs, clip.playbackRate, clip.volume].every(Number.isFinite)) errors.push(`Clip ${clip.id} contains a non-finite value.`);
       if (clip.sourceInMs < 0 || clip.sourceOutMs <= clip.sourceInMs) errors.push(`Clip ${clip.id} has invalid source bounds.`);
       if (clip.timelineStartMs < 0) errors.push(`Clip ${clip.id} has a negative timeline position.`);
       if (!(clip.playbackRate >= 0.25 && clip.playbackRate <= 4)) errors.push(`Clip ${clip.id} speed must be between 0.25x and 4x.`);
       if (!(clip.volume >= 0 && clip.volume <= 1)) errors.push(`Clip ${clip.id} volume must be between 0 and 1.`);
+      if (clip.trackId !== track.id || clip.kind !== track.kind) errors.push(`Clip ${clip.id} does not match its track.`);
     }
   }
   return errors;
@@ -93,11 +95,14 @@ export function trimClip(
   sourceInMs: number,
   sourceOutMs: number
 ): TimelineResult {
-  return updateClip(project, clipId, clip => ({
-    ...clip,
-    sourceInMs: Math.max(0, sourceInMs),
-    sourceOutMs: Math.min(clip.sourceOutMs + clip.sourceInMs, sourceOutMs)
-  }));
+  if (!Number.isFinite(sourceInMs) || !Number.isFinite(sourceOutMs)) {
+    return { ok: false, error: "Trim points must be finite numbers." };
+  }
+  return updateClip(project, clipId, clip => {
+    const nextIn = Math.max(0, Math.min(sourceInMs, clip.sourceOutMs - 1));
+    const nextOut = Math.max(nextIn + 1, Math.min(sourceOutMs, clip.sourceOutMs));
+    return { ...clip, sourceInMs: nextIn, sourceOutMs: nextOut };
+  });
 }
 
 export function splitClip(project: EditProject, clipId: string, timelinePositionMs: number): TimelineResult {
