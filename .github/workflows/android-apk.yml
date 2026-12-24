@@ -41,7 +41,7 @@ jobs:
         run: npm install
 
       - name: Ensure Expo native runtime packages
-        run: npx expo install expo-asset expo-system-ui
+        run: npx expo install expo-asset expo-system-ui expo-build-properties
 
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install --non-interactive
