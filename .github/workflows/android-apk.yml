@@ -40,6 +40,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install
 
+      - name: Ensure Expo native runtime packages
+        run: npx expo install expo-asset expo-system-ui
+
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install --non-interactive
 
