@@ -40,3 +40,16 @@ if (!speed.ok) throw new Error(speed.error);
 assert(projectDuration(speed.project) === 5250, "2x speed should shorten first segment duration");
 
 assert(validateProject(speed.project).length === 0, "valid project should pass validation");
+
+const boundedTrim = trimClip(added.project, "clip-a", 2000, 50000);
+assert(boundedTrim.ok, "trim should accept a large requested end by clamping it");
+if (!boundedTrim.ok) throw new Error(boundedTrim.error);
+assert(boundedTrim.project.tracks[0].clips[0].sourceOutMs === 10000, "trim must never extend beyond original media");
+assert(boundedTrim.project.tracks[0].clips[0].sourceInMs === 2000, "trim should retain requested source start");
+
+const invalidTrim = trimClip(added.project, "clip-a", Number.NaN, 5000);
+assert(!invalidTrim.ok, "trim should reject non-finite boundaries");
+
+const corrupt = JSON.parse(JSON.stringify(added.project));
+corrupt.tracks[0].clips[0].playbackRate = Number.NaN;
+assert(validateProject(corrupt).some(error => error.includes("non-finite")), "validation should reject NaN clip values");
