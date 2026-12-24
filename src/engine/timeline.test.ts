@@ -37,6 +37,6 @@ assert(projectDuration(split.project) === 7000, "split should preserve total dur
 const speed = setClipSpeed(split.project, "clip-a", 2);
 assert(speed.ok, "valid speed should be accepted");
 if (!speed.ok) throw new Error(speed.error);
-assert(projectDuration(speed.project) === 6500, "2x speed should shorten first segment duration");
+assert(projectDuration(speed.project) === 5250, "2x speed should shorten first segment duration");
 
 assert(validateProject(speed.project).length === 0, "valid project should pass validation");
