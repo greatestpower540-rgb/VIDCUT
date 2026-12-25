@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import {
   Alert,
+  Image,
   SafeAreaView,
   ScrollView,
   StatusBar,
@@ -36,6 +37,9 @@ export default function App() {
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [previewName, setPreviewName] = useState("");
   const [playing, setPlaying] = useState(false);
+  const [templateMode, setTemplateMode] = useState(false);
+  const [templateImages, setTemplateImages] = useState<string[]>([]);
+  const [templateIndex, setTemplateIndex] = useState(0);
 
   const videoTrack = project.tracks.find(track => track.kind === "video");
   const clips = videoTrack?.clips ?? [];
@@ -48,6 +52,16 @@ export default function App() {
       return;
     }
     setProject(result.project);
+  }
+
+
+  async function chooseTemplatePhotos() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) { Alert.alert("Photo access needed", "Allow VIDCUT to access your photos."); return; }
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsMultipleSelection: true, orderedSelection: true, selectionLimit: 2, quality: 1 });
+    if (result.canceled || !result.assets?.length) return;
+    setTemplateImages(result.assets.slice(0, 2).map(asset => asset.uri));
+    setTemplateIndex(0);
   }
 
   async function importVideo() {
@@ -163,7 +177,25 @@ export default function App() {
         </TouchableOpacity>
       </View>
 
-      {!clips.length ? (
+      {templateMode ? (
+        <ScrollView contentContainerStyle={styles.home}>
+          <TouchableOpacity onPress={() => setTemplateMode(false)} style={styles.templateBack}><Text style={styles.changeText}>‹  Back to VIDCUT</Text></TouchableOpacity>
+          <Text style={styles.eyebrow}>VIDCUT PHOTO STUDIO</Text>
+          <Text style={styles.headline}>Photo{"\n"}Templates.</Text>
+          <Text style={styles.subhead}>Create a clean two-photo story with your own pictures.</Text>
+          <View style={styles.templatePreview}>
+            {templateImages.length ? <Image source={{ uri: templateImages[templateIndex] }} style={styles.templatePhoto} resizeMode="cover" /> : <View style={styles.templatePlaceholder}><Text style={styles.templatePlaceholderIcon}>▧</Text><Text style={styles.emptyTitle}>Your photos will appear here</Text></View>}
+            <View style={styles.templateOverlay}><Text style={styles.templateCounter}>{templateImages.length ? "PHOTO " + (templateIndex + 1) + " / " + templateImages.length : "TWO-PHOTO TEMPLATE"}</Text><Text style={styles.templateCaption}>YOUR MOMENT. YOUR STORY.</Text></View>
+          </View>
+          {templateImages.length > 1 ? <View style={styles.templateSwitch}><TouchableOpacity style={styles.secondaryButton} onPress={() => setTemplateIndex((templateIndex + templateImages.length - 1) % templateImages.length)}><Text style={styles.backText}>‹ Previous</Text></TouchableOpacity><TouchableOpacity style={styles.secondaryButton} onPress={() => setTemplateIndex((templateIndex + 1) % templateImages.length)}><Text style={styles.backText}>Next ›</Text></TouchableOpacity></View> : null}
+          <TouchableOpacity style={styles.importCard} onPress={chooseTemplatePhotos} activeOpacity={0.85}>
+            <View style={styles.plusCircle}><Text style={styles.plus}>＋</Text></View>
+            <Text style={styles.importTitle}>{templateImages.length ? "Change photos" : "Choose 2 photos"}</Text>
+            <Text style={styles.importHint}>Select your pictures from your phone gallery</Text>
+          </TouchableOpacity>
+          <View style={styles.templateInfo}><Text style={styles.sectionTitle}>Two-photo story</Text><Text style={styles.muted}>Portrait layout • black & silver styling • preview controls</Text><Text style={styles.timelineNote}>This build includes the photo-template preview. Video rendering, music mixing and MP4 export are not yet connected.</Text></View>
+        </ScrollView>
+      ) : !clips.length ? (
         <ScrollView contentContainerStyle={styles.home}>
           <Text style={styles.eyebrow}>CREATE WITHOUT LIMITS</Text>
           <Text style={styles.headline}>Your story.{"\n"}Your cut.</Text>
@@ -172,6 +204,11 @@ export default function App() {
             <View style={styles.plusCircle}><Text style={styles.plus}>＋</Text></View>
             <Text style={styles.importTitle}>New project</Text>
             <Text style={styles.importHint}>Choose a video from your device</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.templateEntry} onPress={() => setTemplateMode(true)}>
+            <View style={styles.templateEntryIcon}><Text style={styles.templateEntryGlyph}>▧</Text></View>
+            <View style={{ flex: 1 }}><Text style={styles.importTitle}>Photo templates</Text><Text style={styles.importHint}>Make a two-photo story</Text></View>
+            <Text style={styles.changeText}>OPEN  ›</Text>
           </TouchableOpacity>
           <View style={styles.sectionRow}>
             <Text style={styles.sectionTitle}>Recent projects</Text>
@@ -271,7 +308,20 @@ const styles = StyleSheet.create({
   brand: { color: "#f5f5f5", fontSize: 18, fontWeight: "900", letterSpacing: 3 },
   exportButton: { paddingHorizontal: 18, paddingVertical: 9, borderRadius: 20, backgroundColor: "#e8e9eb" },
   exportText: { color: "#080808", fontSize: 12, fontWeight: "800" },
-  home: { padding: 22, paddingTop: 42, flexGrow: 1 },
+  home: { padding: 22, paddingTop: 28, flexGrow: 1 },
+  templateBack: { marginBottom: 28 },
+  templateEntry: { marginTop: 14, minHeight: 78, borderRadius: 16, backgroundColor: "#111214", borderWidth: 1, borderColor: "#34383f", padding: 13, flexDirection: "row", alignItems: "center", gap: 12 },
+  templateEntryIcon: { width: 48, height: 48, borderRadius: 12, backgroundColor: "#e7e9ec", alignItems: "center", justifyContent: "center" },
+  templateEntryGlyph: { color: "#090a0b", fontSize: 27 },
+  templatePreview: { height: 430, width: "100%", borderRadius: 20, overflow: "hidden", backgroundColor: "#141619", position: "relative", justifyContent: "center", alignItems: "center", borderWidth: 1, borderColor: "#41464e" },
+  templatePhoto: { width: "100%", height: "100%" },
+  templatePlaceholder: { alignItems: "center", justifyContent: "center" },
+  templatePlaceholderIcon: { color: "#777d86", fontSize: 48, marginBottom: 10 },
+  templateOverlay: { position: "absolute", left: 0, right: 0, bottom: 0, padding: 18, backgroundColor: "rgba(0,0,0,0.55)" },
+  templateCounter: { color: "#d7dbe1", fontSize: 10, letterSpacing: 2, fontWeight: "800" },
+  templateCaption: { color: "#fff", fontSize: 17, fontWeight: "900", letterSpacing: 2, marginTop: 7 },
+  templateSwitch: { flexDirection: "row", gap: 10, marginTop: 12 },
+  templateInfo: { marginTop: 20, padding: 16, borderRadius: 14, backgroundColor: "#111214", gap: 8 },
   eyebrow: { color: "#9ca3ad", fontSize: 10, fontWeight: "800", letterSpacing: 3 },
   headline: { color: "#f7f7f8", fontSize: 46, lineHeight: 51, fontWeight: "900", marginTop: 14, letterSpacing: -1.5 },
   subhead: { color: "#92959b", fontSize: 14, marginTop: 12, marginBottom: 34 },
