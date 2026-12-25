@@ -6,6 +6,7 @@ import {
   ScrollView,
   StatusBar,
   StyleSheet,
+  TextInput,
   Text,
   TouchableOpacity,
   View
@@ -37,7 +38,10 @@ export default function App() {
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [previewName, setPreviewName] = useState("");
   const [playing, setPlaying] = useState(false);
-  const [templateMode, setTemplateMode] = useState(false);
+  const [templateMode, setTemplateMode] = useState(true);
+  const [templateCategory, setTemplateCategory] = useState("For You");
+  const [templateSearch, setTemplateSearch] = useState("");
+  const [selectedTemplateName, setSelectedTemplateName] = useState("");
   const [templateImages, setTemplateImages] = useState<string[]>([]);
   const [templateIndex, setTemplateIndex] = useState(0);
 
@@ -172,28 +176,41 @@ export default function App() {
           <View style={styles.brandMark}><Text style={styles.brandV}>V</Text></View>
           <Text style={styles.brand}>VIDCUT</Text>
         </View>
-        <TouchableOpacity style={styles.exportButton} onPress={() => Alert.alert("Export not ready", "The timeline edits are now connected to the editor. A native video renderer is still required before VIDCUT can export an edited movie.")}>
-          <Text style={styles.exportText}>Export</Text>
-        </TouchableOpacity>
+        {templateMode ? <TouchableOpacity style={styles.exportButton} onPress={() => { setSelectedTemplateName("AutoCut"); chooseTemplatePhotos(); }}><Text style={styles.exportText}>AutoCut</Text></TouchableOpacity> : <TouchableOpacity style={styles.exportButton} onPress={() => Alert.alert("Export not ready", "A native video renderer is still required before VIDCUT can export an edited movie.")}><Text style={styles.exportText}>Export</Text></TouchableOpacity>}
       </View>
 
       {templateMode ? (
-        <ScrollView contentContainerStyle={styles.home}>
-          <TouchableOpacity onPress={() => setTemplateMode(false)} style={styles.templateBack}><Text style={styles.changeText}>‹  Back to VIDCUT</Text></TouchableOpacity>
-          <Text style={styles.eyebrow}>VIDCUT PHOTO STUDIO</Text>
-          <Text style={styles.headline}>Photo{"\n"}Templates.</Text>
-          <Text style={styles.subhead}>Create a clean two-photo story with your own pictures.</Text>
-          <View style={styles.templatePreview}>
-            {templateImages.length ? <Image source={{ uri: templateImages[templateIndex] }} style={styles.templatePhoto} resizeMode="cover" /> : <View style={styles.templatePlaceholder}><Text style={styles.templatePlaceholderIcon}>▧</Text><Text style={styles.emptyTitle}>Your photos will appear here</Text></View>}
-            <View style={styles.templateOverlay}><Text style={styles.templateCounter}>{templateImages.length ? "PHOTO " + (templateIndex + 1) + " / " + templateImages.length : "TWO-PHOTO TEMPLATE"}</Text><Text style={styles.templateCaption}>YOUR MOMENT. YOUR STORY.</Text></View>
+        <ScrollView contentContainerStyle={styles.templatePage} showsVerticalScrollIndicator={false}>
+          <View style={styles.templateSearchRow}>
+            <View style={styles.searchBox}><Text style={styles.searchGlyph}>⌕</Text><TextInput value={templateSearch} onChangeText={setTemplateSearch} placeholder="Search VIDCUT templates" placeholderTextColor="#8a8d93" style={styles.searchInput}/></View>
+            <TouchableOpacity style={styles.autoCut} onPress={() => { setSelectedTemplateName("AutoCut"); chooseTemplatePhotos(); }}><Text style={styles.autoCutGlyph}>▣</Text><Text style={styles.autoCutText}>AutoCut</Text></TouchableOpacity>
           </View>
-          {templateImages.length > 1 ? <View style={styles.templateSwitch}><TouchableOpacity style={styles.secondaryButton} onPress={() => setTemplateIndex((templateIndex + templateImages.length - 1) % templateImages.length)}><Text style={styles.backText}>‹ Previous</Text></TouchableOpacity><TouchableOpacity style={styles.secondaryButton} onPress={() => setTemplateIndex((templateIndex + 1) % templateImages.length)}><Text style={styles.backText}>Next ›</Text></TouchableOpacity></View> : null}
-          <TouchableOpacity style={styles.importCard} onPress={chooseTemplatePhotos} activeOpacity={0.85}>
-            <View style={styles.plusCircle}><Text style={styles.plus}>＋</Text></View>
-            <Text style={styles.importTitle}>{templateImages.length ? "Change photos" : "Choose 2 photos"}</Text>
-            <Text style={styles.importHint}>Select your pictures from your phone gallery</Text>
-          </TouchableOpacity>
-          <View style={styles.templateInfo}><Text style={styles.sectionTitle}>Two-photo story</Text><Text style={styles.muted}>Portrait layout • black & silver styling • preview controls</Text><Text style={styles.timelineNote}>This build includes the photo-template preview. Video rendering, music mixing and MP4 export are not yet connected.</Text></View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>
+            {["Following","For You","Trending","Photo","Slowmo","Beat","Effects","Pro"].map(category => (
+              <TouchableOpacity key={category} onPress={() => setTemplateCategory(category)} style={[styles.categoryChip, templateCategory === category && styles.categoryChipActive]}><Text style={[styles.categoryText, templateCategory === category && styles.categoryTextActive]}>{category}</Text></TouchableOpacity>
+            ))}
+          </ScrollView>
+          <View style={styles.templateGrid}>
+            {[
+              {name:"Viral slowmo edit",creator:"VIDCUT Studio",uses:"61.5K",duration:"00:16",kind:"slow",tag:"SLOW MOTION"},
+              {name:"I love you too",creator:"motion lab",uses:"48.2K",duration:"00:12",kind:"love",tag:"ROMANTIC"},
+              {name:"Try this photo edit",creator:"SOFT EDITZ",uses:"199K",duration:"00:09",kind:"photo",tag:"PHOTO STORY"},
+              {name:"Dark mentality",creator:"SPAROW edit",uses:"68.3K",duration:"00:18",kind:"dark",tag:"CINEMATIC"},
+              {name:"Beat flash transition",creator:"VFX HOUSE",uses:"32K",duration:"00:11",kind:"beat",tag:"BEAT SYNC"},
+              {name:"Golden hour memories",creator:"VIDCUT creators",uses:"25K",duration:"00:14",kind:"gold",tag:"AESTHETIC"}
+            ].filter(item => (templateCategory === "For You" || templateCategory === "Following" || item.tag.toLowerCase().includes(templateCategory.toLowerCase()) || item.name.toLowerCase().includes(templateCategory.toLowerCase())) && (item.name.toLowerCase().includes(templateSearch.toLowerCase()) || item.creator.toLowerCase().includes(templateSearch.toLowerCase()))).map((item,index) => (
+              <TouchableOpacity key={item.name} style={styles.templateCard} activeOpacity={0.88} onPress={() => { setSelectedTemplateName(item.name); chooseTemplatePhotos(); }}>
+                <View style={[styles.templateThumb, item.kind === "slow" ? styles.thumbSlow : item.kind === "love" ? styles.thumbLove : item.kind === "photo" ? styles.thumbPhoto : item.kind === "dark" ? styles.thumbDark : item.kind === "beat" ? styles.thumbBeat : styles.thumbGold]}>
+                  <View style={styles.thumbTop}><Text style={styles.thumbTag}>{item.tag}</Text><Text style={styles.thumbDuration}>◷ {item.duration}</Text></View>
+                  {item.kind === "photo" ? <View style={styles.photoLayout}><View style={styles.photoTile}><Text style={styles.photoSymbol}>✦</Text></View><View style={styles.photoTile}><Text style={styles.photoSymbol}>✧</Text></View></View> : item.kind === "love" ? <View style={styles.thumbCenter}><Text style={styles.heartSymbol}>♡</Text><Text style={styles.thumbBigText}>LOVE</Text></View> : item.kind === "dark" ? <View style={styles.thumbCenter}><Text style={styles.darkTitle}>NO LIMITS</Text><Text style={styles.darkSub}>MENTALITY</Text></View> : item.kind === "beat" ? <View style={styles.waveBars}>{[20,38,28,52,34,62,26,44,18].map((h,i)=><View key={i} style={[styles.waveBar,{height:h}]}/>)}</View> : <View style={styles.thumbCenter}><Text style={styles.thumbBigText}>{item.kind === "gold" ? "GOLDEN" : "SLOW"}</Text><Text style={styles.thumbSubText}>{item.kind === "gold" ? "HOUR" : "MOTION"}</Text></View>}
+                  <View style={styles.thumbPlay}><Text style={styles.playGlyph}>▶</Text></View>
+                </View>
+                <Text style={styles.templateName} numberOfLines={1}>{item.name}</Text>
+                <View style={styles.creatorRow}><View style={styles.creatorAvatar}><Text style={styles.creatorInitial}>{item.creator.slice(0,1)}</Text></View><Text style={styles.creatorName} numberOfLines={1}>{item.creator}</Text><Text style={styles.templateUses}>✂ {item.uses}</Text></View>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <Text style={styles.templateFooter}>NEW STYLES ADDED REGULARLY</Text>
         </ScrollView>
       ) : !clips.length ? (
         <ScrollView contentContainerStyle={styles.home}>
@@ -295,6 +312,14 @@ export default function App() {
           <Text style={styles.disclaimer}>Timeline editing is active. Preview still plays the original source; rendered trim, split and speed effects will arrive with the native export pipeline.</Text>
         </ScrollView>
       )}
+      <View style={styles.bottomNav}>
+        {[{label:"Edit",glyph:"✂"},{label:"Templates",glyph:"▣"},{label:"AI Lab",glyph:"✥"},{label:"Projects",glyph:"▱"},{label:"Me",glyph:"♙"}].map(item => (
+          <TouchableOpacity key={item.label} style={styles.navItem} onPress={() => { if (item.label === "Templates") setTemplateMode(true); else if (item.label === "Edit") { setTemplateMode(false); } else Alert.alert(item.label, item.label + " workspace is being built."); }}>
+            <Text style={[styles.navGlyph, (item.label === "Templates" && templateMode) && styles.navActive]}>{item.glyph}</Text>
+            <Text style={[styles.navLabel, (item.label === "Templates" && templateMode) && styles.navActive]}>{item.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
     </SafeAreaView>
   );
 }
@@ -308,6 +333,50 @@ const styles = StyleSheet.create({
   brand: { color: "#f5f5f5", fontSize: 18, fontWeight: "900", letterSpacing: 3 },
   exportButton: { paddingHorizontal: 18, paddingVertical: 9, borderRadius: 20, backgroundColor: "#e8e9eb" },
   exportText: { color: "#080808", fontSize: 12, fontWeight: "800" },
+  templatePage: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 18, flexGrow: 1, backgroundColor: "#fff" },
+  templateSearchRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  searchBox: { flex: 1, height: 48, borderRadius: 12, backgroundColor: "#f0f1f3", flexDirection: "row", alignItems: "center", paddingHorizontal: 12 },
+  searchGlyph: { color: "#15171a", fontSize: 27, marginRight: 8 },
+  searchInput: { flex: 1, color: "#16181b", fontSize: 14, paddingVertical: 0 },
+  autoCut: { width: 56, alignItems: "center", justifyContent: "center" },
+  autoCutGlyph: { color: "#101216", fontSize: 24, fontWeight: "900" },
+  autoCutText: { color: "#17191d", fontSize: 10, fontWeight: "700", marginTop: 2 },
+  categoryRow: { gap: 8, paddingVertical: 14 },
+  categoryChip: { borderWidth: 1, borderColor: "#d9dadd", borderRadius: 12, paddingHorizontal: 13, height: 36, justifyContent: "center", backgroundColor: "#fff" },
+  categoryChipActive: { borderColor: "#17191d", borderWidth: 1.5 },
+  categoryText: { color: "#646970", fontWeight: "700", fontSize: 12 },
+  categoryTextActive: { color: "#111318" },
+  templateGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 18 },
+  templateCard: { width: "49%", marginBottom: 2 },
+  templateThumb: { height: 225, borderRadius: 11, overflow: "hidden", justifyContent: "space-between", padding: 9 },
+  thumbSlow: { backgroundColor: "#555448" }, thumbLove: { backgroundColor: "#7d9b83" }, thumbPhoto: { backgroundColor: "#d4c8ae" }, thumbDark: { backgroundColor: "#101114" }, thumbBeat: { backgroundColor: "#34394d" }, thumbGold: { backgroundColor: "#8d7652" },
+  thumbTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  thumbTag: { color: "#fff", fontSize: 8, fontWeight: "900", letterSpacing: 1, backgroundColor: "#0008", paddingHorizontal: 6, paddingVertical: 4, borderRadius: 5 },
+  thumbDuration: { color: "#fff", fontSize: 9, fontWeight: "700", backgroundColor: "#0008", padding: 4, borderRadius: 5 },
+  thumbCenter: { flex: 1, alignItems: "center", justifyContent: "center" },
+  thumbBigText: { color: "#fff", fontSize: 30, fontWeight: "900", letterSpacing: 2 },
+  thumbSubText: { color: "#fff", fontSize: 12, fontWeight: "800", letterSpacing: 4 },
+  heartSymbol: { color: "#fff", fontSize: 66, lineHeight: 76 },
+  darkTitle: { color: "#f4f4f4", fontSize: 22, fontWeight: "900", letterSpacing: 2 }, darkSub: { color: "#c3c5ca", fontSize: 11, letterSpacing: 4, marginTop: 5 },
+  photoLayout: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, paddingHorizontal: 2 },
+  photoTile: { flex: 1, height: "76%", backgroundColor: "#887d70", borderRadius: 5, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: "#f2e8d6" },
+  photoSymbol: { color: "#f8f1e4", fontSize: 36 },
+  waveBars: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
+  waveBar: { width: 7, borderRadius: 5, backgroundColor: "#e5e9f8" },
+  thumbPlay: { alignSelf: "flex-end", width: 26, height: 26, borderRadius: 13, backgroundColor: "#0008", alignItems: "center", justifyContent: "center" },
+  playGlyph: { color: "#fff", fontSize: 10, marginLeft: 2 },
+  templateName: { color: "#15171b", fontSize: 13, fontWeight: "700", marginTop: 7 },
+  creatorRow: { flexDirection: "row", alignItems: "center", marginTop: 5, gap: 5 },
+  creatorAvatar: { width: 17, height: 17, borderRadius: 9, backgroundColor: "#272a30", alignItems: "center", justifyContent: "center" },
+  creatorInitial: { color: "#fff", fontSize: 9, fontWeight: "900" },
+  creatorName: { color: "#73777e", fontSize: 10, flex: 1 },
+  templateUses: { color: "#73777e", fontSize: 9 },
+  templateFooter: { textAlign: "center", color: "#969ba2", fontSize: 9, letterSpacing: 2, marginTop: 22, marginBottom: 8 },
+  bottomNav: { height: 66, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#e4e5e7", flexDirection: "row", justifyContent: "space-around", alignItems: "center", paddingBottom: 4 },
+  navItem: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2 },
+  navGlyph: { color: "#9ba0a8", fontSize: 23, fontWeight: "700" },
+  navLabel: { color: "#9ba0a8", fontSize: 10, fontWeight: "600" },
+  navActive: { color: "#14171b", fontWeight: "900" },
   home: { padding: 22, paddingTop: 28, flexGrow: 1 },
   templateBack: { marginBottom: 28 },
   templateEntry: { marginTop: 14, minHeight: 78, borderRadius: 16, backgroundColor: "#111214", borderWidth: 1, borderColor: "#34383f", padding: 13, flexDirection: "row", alignItems: "center", gap: 12 },
