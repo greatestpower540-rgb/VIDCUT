@@ -1,5 +1,6 @@
 import {
   addMediaClip,
+  clipDuration,
   createEmptyProject,
   projectDuration,
   setClipSpeed,
@@ -33,7 +34,8 @@ assert(projectDuration(split.project) === 7000, "split should preserve total dur
 
 const speed = setClipSpeed(split.project, "clip-a", 2);
 if (speed.ok === false) throw new Error(speed.error);
-assert(projectDuration(speed.project) === 5500, "2x speed should shorten first segment duration");
+assert(clipDuration(speed.project.tracks[0].clips[0]) === 1750, "2x speed should shorten first segment duration");
+assert(projectDuration(speed.project) === 7000, "speed change should preserve the later segment timeline position");
 
 assert(validateProject(speed.project).length === 0, "valid project should pass validation");
 
