@@ -170,14 +170,14 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="light-content" backgroundColor="#050505" />
-      <View style={styles.header}>
+      <StatusBar barStyle={templateMode ? "dark-content" : "light-content"} backgroundColor={templateMode ? "#ffffff" : "#050505"} />
+      {!templateMode && <View style={styles.header}>
         <View style={styles.brandRow}>
           <View style={styles.brandMark}><Text style={styles.brandV}>V</Text></View>
           <Text style={styles.brand}>VIDCUT</Text>
         </View>
         {templateMode ? <TouchableOpacity style={styles.exportButton} onPress={() => { setSelectedTemplateName("AutoCut"); chooseTemplatePhotos(); }}><Text style={styles.exportText}>AutoCut</Text></TouchableOpacity> : <TouchableOpacity style={styles.exportButton} onPress={() => Alert.alert("Export not ready", "A native video renderer is still required before VIDCUT can export an edited movie.")}><Text style={styles.exportText}>Export</Text></TouchableOpacity>}
-      </View>
+      </View>}
 
       {templateMode ? (
         <ScrollView contentContainerStyle={styles.templatePage} showsVerticalScrollIndicator={false}>
@@ -198,7 +198,7 @@ export default function App() {
               {name:"Dark mentality",creator:"SPAROW edit",uses:"68.3K",duration:"00:18",kind:"dark",tag:"CINEMATIC"},
               {name:"Beat flash transition",creator:"VFX HOUSE",uses:"32K",duration:"00:11",kind:"beat",tag:"BEAT SYNC"},
               {name:"Golden hour memories",creator:"VIDCUT creators",uses:"25K",duration:"00:14",kind:"gold",tag:"AESTHETIC"}
-            ].filter(item => (templateCategory === "For You" || templateCategory === "Following" || item.tag.toLowerCase().includes(templateCategory.toLowerCase()) || item.name.toLowerCase().includes(templateCategory.toLowerCase())) && (item.name.toLowerCase().includes(templateSearch.toLowerCase()) || item.creator.toLowerCase().includes(templateSearch.toLowerCase()))).map((item,index) => (
+            ].filter(item => (templateCategory === "For You" || templateCategory === "Following" || templateCategory === "Trending" || templateCategory === "Effects" || templateCategory === "Pro" || (templateCategory === "Photo" && item.kind === "photo") || (templateCategory === "Slowmo" && item.kind === "slow") || (templateCategory === "Beat" && item.kind === "beat")) && (item.name.toLowerCase().includes(templateSearch.toLowerCase()) || item.creator.toLowerCase().includes(templateSearch.toLowerCase()))).map((item,index) => (
               <TouchableOpacity key={item.name} style={styles.templateCard} activeOpacity={0.88} onPress={() => { setSelectedTemplateName(item.name); chooseTemplatePhotos(); }}>
                 <View style={[styles.templateThumb, item.kind === "slow" ? styles.thumbSlow : item.kind === "love" ? styles.thumbLove : item.kind === "photo" ? styles.thumbPhoto : item.kind === "dark" ? styles.thumbDark : item.kind === "beat" ? styles.thumbBeat : styles.thumbGold]}>
                   <View style={styles.thumbTop}><Text style={styles.thumbTag}>{item.tag}</Text><Text style={styles.thumbDuration}>◷ {item.duration}</Text></View>
